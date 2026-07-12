@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Laporan Inventaris Barang</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #ffffff;
+            color: #000000;
+        }
+
+        body {
+            padding: 24px;
+        }
+
+        .toolbar {
+            max-width: 190mm;
+            margin: 0 auto 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .toolbar button {
+            border: none;
+            border-radius: 8px;
+            padding: 11px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-cetak {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .btn-tutup {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        .loading,
+        .error-box {
+            max-width: 700px;
+            margin: 80px auto;
+            padding: 22px;
+            border: 1px solid #000000;
+            text-align: center;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .error-box {
+            display: none;
+            color: #991b1b;
+        }
+
+        .lembar-laporan {
+            width: 100%;
+            max-width: 190mm;
+            min-height: 277mm;
+            margin: 0 auto;
+            background: #ffffff;
+            font-size: 12px;
+        }
+
+        .informasi-atas {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            margin-bottom: 25px;
+        }
+
+        .kop-surat {
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .kop-surat h1 {
+            font-size: 23px;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        .kop-surat p {
+            font-size: 11px;
+        }
+
+        .judul-laporan {
+            text-align: center;
+            margin-top: 27px;
+        }
+
+        .judul-laporan h2 {
+            display: inline-block;
+            font-size: 16px;
+            border-bottom: 2px solid #000000;
+            padding-bottom: 3px;
+        }
+
+        .tanggal-cetak {
+            margin-top: 9px;
+            font-size: 10px;
+        }
+
+        .garis {
+            border: none;
+            border-top: 4px solid #000000;
+            margin: 16px 0 18px;
+        }
+
+        .ringkasan {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        .ringkasan td {
+            padding: 3px 0;
+        }
+
+        .ringkasan .label {
+            width: 145px;
+        }
+
+        .ringkasan .pemisah {
+            width: 15px;
+        }
+
+        .tabel-laporan {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .tabel-laporan th,
+        .tabel-laporan td {
+            border: 1px solid #000000;
+            padding: 7px 8px;
+            line-height: 1.35;
+            vertical-align: middle;
+        }
+
+        .tabel-laporan th {
+            background: #e5e7eb;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .kolom-no {
+            width: 42px;
+            text-align: center;
+        }
+
+        .kolom-harga {
+            width: 125px;
+            text-align: right;
+        }
+
+        .kolom-stok {
+            width: 65px;
+            text-align: center;
+        }
+
+        .kolom-total {
+            width: 135px;
+            text-align: right;
+        }
+
+        .teks-kanan {
+            text-align: right;
+        }
+
+        .teks-tengah {
+            text-align: center;
+        }
+
+        .tabel-laporan tfoot td {
+            background: #f3f4f6;
+            font-weight: bold;
+        }
+
+        .tanda-tangan {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 45px;
+            page-break-inside: avoid;
+        }
+
+        .kotak-tanda-tangan {
+            width: 240px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .ruang-tanda-tangan {
+            height: 75px;
+        }
+
+        .nama-penanda-tangan {
+            display: inline-block;
+            min-width: 175px;
+            padding-bottom: 2px;
+            border-bottom: 1px solid #000000;
+            font-weight: bold;
+        }
+
+        .identitas {
+            margin-top: 4px;
+            font-size: 10px;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 12mm;
+        }
+
+        @media print {
+            html,
+            body {
+                width: 210mm;
+                min-height: 297mm;
+                background: #ffffff;
+            }
+
+            body {
+                padding: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .lembar-laporan {
+                max-width: none;
+                min-height: auto;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="toolbar no-print">
+        <button
+            type="button"
+            class="btn-cetak"
+            onclick="window.print()"
+        >
+            Cetak / Simpan PDF
+        </button>
+
+        <button
+            type="button"
+            class="btn-tutup"
+            onclick="window.close()"
+        >
+            Tutup
+        </button>
+    </div>
+
+    <div
+        id="loading"
+        class="loading no-print"
+    >
+        Memuat seluruh data barang...
+    </div>
+
+    <div
+        id="errorBox"
+        class="error-box no-print"
+    ></div>
+
+    <main
+        id="areaCetak"
+        class="lembar-laporan"
+        hidden
+    >
+
+        <div class="informasi-atas">
+            <span id="tanggalKecil"></span>
+            <span>Laporan Stok Barang</span>
+        </div>
+
+        <header class="kop-surat">
+            <h1>APLIKASI TOKO PWA</h1>
+
+            <p>
+                Jl. Ahmad Yani No.111, Pontianak, Kalimantan Barat
+            </p>
+
+            <p>
+                Email: kasir@tokopwa.com | Telp: 089611204114
+            </p>
+        </header>
+
+        <section class="judul-laporan">
+            <h2>LAPORAN INVENTARIS BARANG</h2>
+
+            <div class="tanggal-cetak">
+                Dicetak pada:
+                <span id="tanggalCetak"></span>
+            </div>
+        </section>
+
+        <hr class="garis">
+
+        <table class="ringkasan">
+
+            <tbody>
+
+                <tr>
+                    <td class="label">
+                        Jumlah jenis barang
+                    </td>
+
+                    <td class="pemisah">
+                        :
+                    </td>
+
+                    <td id="jumlahBarang">
+                        0 jenis
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="label">
+                        Total stok barang
+                    </td>
+
+                    <td class="pemisah">
+                        :
+                    </td>
+
+                    <td id="totalStok">
+                        0 unit
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+        <table class="tabel-laporan">
+
+            <thead>
+
+                <tr>
+                    <th class="kolom-no">
+                        No
+                    </th>
+
+                    <th>
+                        Nama Barang
+                    </th>
+
+                    <th class="kolom-harga">
+                        Harga Satuan
+                    </th>
+
+                    <th class="kolom-stok">
+                        Stok
+                    </th>
+
+                    <th class="kolom-total">
+                        Nilai Aset
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody id="isiLaporan"></tbody>
+
+            <tfoot>
+
+                <tr>
+                    <td
+                        colspan="4"
+                        class="teks-kanan"
+                    >
+                        TOTAL NILAI ASET
+                        (<span id="jumlahItemFooter">0</span> ITEM):
+                    </td>
+
+                    <td
+                        id="grandTotal"
+                        class="kolom-total"
+                    >
+                        Rp0
+                    </td>
+                </tr>
+
+            </tfoot>
+
+        </table>
+
+        <section class="tanda-tangan">
+
+            <div class="kotak-tanda-tangan">
+
+                <div>
+                    Pontianak,
+                    <span id="tanggalTTD"></span>
+                </div>
+
+                <div>
+                    Mengetahui,
+                </div>
+
+                <div>
+                    Manajer Toko
+                </div>
+
+                <div class="ruang-tanda-tangan"></div>
+
+                <div class="nama-penanda-tangan">
+                    Dihan Palupi
+                </div>
+
+                <div class="identitas">
+                    NIM: 231220151
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        /*
+        |--------------------------------------------------------------------------
+        | AMBIL TOKEN LOGIN
+        |--------------------------------------------------------------------------
+        */
+
+        const token = localStorage.getItem('token_toko');
+
+        /*
+        |--------------------------------------------------------------------------
+        | FORMAT RUPIAH
+        |--------------------------------------------------------------------------
+        */
+
+        const formatRupiah = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | FORMAT TANGGAL
+        |--------------------------------------------------------------------------
+        */
+
+        const formatTanggalCetak = new Intl.DateTimeFormat('id-ID', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+
+        const formatTanggalTTD = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | MENGAMANKAN TEKS HTML
+        |--------------------------------------------------------------------------
+        */
+
+        function escapeHTML(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | TAMPILKAN ERROR
+        |--------------------------------------------------------------------------
+        */
+
+        function tampilkanError(pesan) {
+            document.getElementById('loading').style.display = 'none';
+
+            const errorBox = document.getElementById('errorBox');
+
+            errorBox.style.display = 'block';
+
+            errorBox.innerHTML = `
+                <strong>Laporan gagal dibuat.</strong>
+                <br><br>
+                ${escapeHTML(pesan)}
+                <br><br>
+                Pastikan kamu sudah login dan file PHP tidak mengalami error.
+            `;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | AMBIL DATA DARI API
+        |--------------------------------------------------------------------------
+        */
+
+        async function loadLaporan() {
+            if (!token) {
+                tampilkanError(
+                    'Token login tidak ditemukan. Silakan login ulang.'
+                );
+
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    './cetak_laporan.php?v=' + Date.now(),
+                    {
+                        method: 'GET',
+
+                        headers: {
+                            'Authorization': token,
+                            'X-Authorization': token
+                        },
+
+                        cache: 'no-store'
+                    }
+                );
+
+                const teksRespons = await response.text();
+
+                let hasil;
+
+                try {
+                    hasil = JSON.parse(teksRespons);
+                } catch (error) {
+                    console.log(teksRespons);
+
+                    throw new Error(
+                        'Respons cetak_laporan.php bukan JSON. ' +
+                        'Biasanya terjadi karena ada error PHP.'
+                    );
+                }
+
+                if (!response.ok || hasil.status !== 'success') {
+                    throw new Error(
+                        hasil.message ||
+                        'Data laporan tidak berhasil diambil.'
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | TANGGAL CETAK
+                |--------------------------------------------------------------------------
+                */
+
+                const tanggalDariServer =
+                    new Date(hasil.tanggal_cetak);
+
+                const tanggalValid =
+                    Number.isNaN(tanggalDariServer.getTime())
+                        ? new Date()
+                        : tanggalDariServer;
+
+                document
+                    .getElementById('tanggalKecil')
+                    .textContent =
+                        tanggalValid.toLocaleString('id-ID');
+
+                document
+                    .getElementById('tanggalCetak')
+                    .textContent =
+                        formatTanggalCetak
+                            .format(tanggalValid)
+                            .replaceAll('.', ':');
+
+                document
+                    .getElementById('tanggalTTD')
+                    .textContent =
+                        formatTanggalTTD.format(tanggalValid);
+
+                /*
+                |--------------------------------------------------------------------------
+                | RINGKASAN LAPORAN
+                |--------------------------------------------------------------------------
+                */
+
+                document
+                    .getElementById('jumlahBarang')
+                    .textContent =
+                        hasil.jumlah_barang + ' jenis';
+
+                document
+                    .getElementById('totalStok')
+                    .textContent =
+                        hasil.total_stok + ' unit';
+
+                document
+                    .getElementById('jumlahItemFooter')
+                    .textContent =
+                        hasil.jumlah_barang;
+
+                document
+                    .getElementById('grandTotal')
+                    .textContent =
+                        formatRupiah.format(hasil.total_aset);
+
+                /*
+                |--------------------------------------------------------------------------
+                | RENDER TABEL
+                |--------------------------------------------------------------------------
+                */
+
+                const tbody =
+                    document.getElementById('isiLaporan');
+
+                tbody.innerHTML = '';
+
+                if (
+                    !Array.isArray(hasil.data) ||
+                    hasil.data.length === 0
+                ) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td
+                                colspan="5"
+                                class="teks-tengah"
+                            >
+                                Belum ada data barang.
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    hasil.data.forEach((item, index) => {
+                        const baris =
+                            document.createElement('tr');
+
+                        const harga =
+                            Number(item.harga) || 0;
+
+                        const stok =
+                            Number(item.stok) || 0;
+
+                        const subtotal =
+                            Number(item.subtotal) || 0;
+
+                        baris.innerHTML = `
+                            <td class="kolom-no">
+                                ${index + 1}
+                            </td>
+
+                            <td>
+                                ${escapeHTML(item.nama_barang)}
+                            </td>
+
+                            <td class="kolom-harga">
+                                ${formatRupiah.format(harga)}
+                            </td>
+
+                            <td class="kolom-stok">
+                                ${stok}
+                            </td>
+
+                            <td class="kolom-total">
+                                ${formatRupiah.format(subtotal)}
+                            </td>
+                        `;
+
+                        tbody.appendChild(baris);
+                    });
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | TAMPILKAN LAPORAN
+                |--------------------------------------------------------------------------
+                */
+
+                document.getElementById('loading').style.display =
+                    'none';
+
+                document.getElementById('areaCetak').hidden =
+                    false;
+
+                document.title =
+                    'Laporan_Inventaris_' +
+                    new Date().toISOString().slice(0, 10);
+
+                /*
+                |--------------------------------------------------------------------------
+                | BUKA DIALOG PRINT OTOMATIS
+                |--------------------------------------------------------------------------
+                |
+                | Jika browser tidak membuka dialog otomatis, tombol
+                | "Cetak / Simpan PDF" tetap tersedia di atas.
+                |
+                */
+
+                setTimeout(function () {
+                    window.print();
+                }, 700);
+
+            } catch (error) {
+                console.error(error);
+
+                tampilkanError(
+                    error.message ||
+                    'Terjadi kesalahan saat membuat laporan.'
+                );
+            }
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | TUTUP TAB SETELAH DIALOG PRINT SELESAI
+        |--------------------------------------------------------------------------
+        */
+
+        window.addEventListener('afterprint', function () {
+            if (window.opener) {
+                setTimeout(function () {
+                    window.close();
+                }, 300);
+            }
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | JALANKAN SAAT HALAMAN SELESAI DIBUKA
+        |--------------------------------------------------------------------------
+        */
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            loadLaporan
+        );
+    </script>
+
+</body>
+
+</html>
